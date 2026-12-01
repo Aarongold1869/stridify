@@ -4,6 +4,7 @@
 - user feedback on playlists / tracks
 - race playlists
 - challenge playlists -> run a bit faster
+- progressive playlists
 - unit preferences
 
 - wearable / fitness integrations
