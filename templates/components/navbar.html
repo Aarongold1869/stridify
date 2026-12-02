@@ -1,0 +1,31 @@
+<nav class="navbar">
+    <div class="navbar-container">
+        <a href="/" class="navbar-logo">🏃 Stridify</a>
+        <ul class="nav-menu">
+            {% if user.is_authenticated %}
+                <li class="nav-item">
+                    <a href="/dashboard/" class="nav-link">Dashboard</a>
+                </li>
+                <li class="nav-item">
+                    <a href="/playlists/" class="nav-link">Playlists</a>
+                </li>
+                <li class="nav-item">
+                    <a href="/profile/" class="nav-link">Profile</a>
+                </li>
+                <li class="nav-item">
+                    <span class="nav-link">{{ user.username }}</span>
+                </li>
+                <li class="nav-item">
+                    <a href="/logout/" class="nav-link nav-link-logout">Logout</a>
+                </li>
+            {% else %}
+                <li class="nav-item">
+                    <a href="/login/" class="nav-link">Login</a>
+                </li>
+                <li class="nav-item">
+                    <a href="/register/" class="nav-link">Register</a>
+                </li>
+            {% endif %}
+        </ul>
+    </div>
+</nav>

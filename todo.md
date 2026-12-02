@@ -1,5 +1,7 @@
+- web interface
+
 - favorite artists preferences
-- genre playlists 
+- genre playlists ex) hiphop tempos 7min pace...
 - popular songs filler if no liked or genre / artist preferences
 - user feedback on playlists / tracks
 - race playlists

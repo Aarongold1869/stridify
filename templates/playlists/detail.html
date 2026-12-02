@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+
+{% block title %}{{ playlist.name }} - Stridify{% endblock %}
+
+{% block content %}
+<div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 2rem;">
+    <div>
+        <h1>{{ playlist.name }}</h1>
+        <p style="color: #666;">Created {{ playlist.created_at|date:"M d, Y" }}</p>
+    </div>
+    <div>
+        <a href="/playlists/" class="btn btn-secondary">Back to Playlists</a>
+    </div>
+</div>
+
+<div class="grid-2">
+    <div class="card">
+        <div class="card-title">Playlist Info</div>
+        <div class="playlist-meta">
+            <strong>Target Pace:</strong> {{ playlist.target_pace_seconds }} sec/km
+        </div>
+        <div class="playlist-meta">
+            <strong>Target Cadence:</strong> {{ playlist.target_cadence_spm }} SPM
+        </div>
+        <div class="playlist-meta">
+            <strong>Target BPM:</strong> <span class="badge badge-info">{{ playlist.target_bpm }}</span>
+        </div>
+        <div class="playlist-meta">
+            <strong>Duration:</strong> {{ playlist.duration_minutes }} minutes
+        </div>
+        <div class="playlist-meta">
+            <strong>Tracks:</strong> {{ playlist.playlist_tracks.count }}
+        </div>
+        <div class="playlist-meta">
+            <strong>Algorithm:</strong> v{{ playlist.algorithm_version }}
+        </div>
+        <form method="post" action="/api/v1/playlists/{{ playlist.id }}/export_spotify/" style="margin-top: 1.5rem;">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-success" style="width: 100%;">Export to Spotify</button>
+        </form>
+    </div>
+
+    <div class="card">
+        <div class="card-title">About This Playlist</div>
+        <p>This playlist is scientifically matched to your running cadence. Each track's BPM aligns with your stride to keep you in rhythm.</p>
+        <p><strong>Sync Ratios:</strong></p>
+        <ul>
+            <li><span class="badge badge-primary">0.5</span> One beat per two steps</li>
+            <li><span class="badge badge-primary">1.0</span> One beat per step</li>
+            <li><span class="badge badge-primary">2.0</span> Two beats per step</li>
+        </ul>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-title">Tracks ({{ playlist.playlist_tracks.count }})</div>
+    {% if tracks %}
+        <table>
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Artist</th>
+                    <th>Title</th>
+                    <th>BPM</th>
+                    <th>Duration</th>
+                    <th>Sync Ratio</th>
+                    <th>Score</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for entry in tracks %}
+                    <tr>
+                        <td>{{ entry.position }}</td>
+                        <td>{{ entry.track.artist }}</td>
+                        <td>{{ entry.track.title }}</td>
+                        <td><strong>{{ entry.track.bpm }}</strong></td>
+                        <td>{{ entry.track.duration_seconds }}s</td>
+                        <td><span class="badge badge-info">{{ entry.sync_ratio }}</span></td>
+                        <td>{{ entry.match_score|floatformat:2 }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p>No tracks in this playlist.</p>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    {% autoescape off %}
+    function formatDuration(seconds) {
+        const mins = Math.floor(seconds / 60);
+        const secs = seconds % 60;
+        return `${mins}m ${secs}s`;
+    }
+    {% endautoescape %}
+</script>
+{% endblock %}

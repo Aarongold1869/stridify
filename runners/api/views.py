@@ -162,9 +162,13 @@ class SpotifyAuthViewSet(viewsets.ViewSet):
         SpotifyService.get_oauth_handler() has cache_path=False to
         prevent .cache files with sensitive credentials.
         """
+        from django.contrib import messages as django_messages
+
         code = request.query_params.get('code')
 
         if not code:
+            if request.session.get('spotify_oauth_user_id'):
+                return redirect('/dashboard/?error=No+authorization+code')
             return Response(
                 {'error': 'No authorization code received'},
                 status=status.HTTP_400_BAD_REQUEST
@@ -216,21 +220,37 @@ class SpotifyAuthViewSet(viewsets.ViewSet):
                 }
             )
 
+            # Sync library and generate playlists
+            from music.services.library_sync import sync_user_library, LibrarySyncRequest
+            from playlists.services.auto_generator import auto_generate_playlists
+
+            sync_result = sync_user_library(LibrarySyncRequest(user=user))
+            playlists_created = auto_generate_playlists(user)
+
             # Clean up session
             if 'spotify_oauth_user_id' in request.session:
                 del request.session['spotify_oauth_user_id']
             request.session.save()
 
+            # Redirect to dashboard for web UI flow
+            if user_id:  # If session user, redirect to dashboard
+                return redirect('/dashboard/?success=Spotify+connected')
+
+            # API response for non-web flows
             return Response({
                 'message': 'Successfully connected to Spotify',
                 'spotify_user': {
                     'id': user_profile['id'],
                     'display_name': user_profile.get('display_name'),
                     'email': user_profile.get('email'),
-                }
+                },
+                'tracks_synced': sync_result.total_tracks_synced,
+                'playlists_created': len(playlists_created),
             })
 
         except Exception as e:
+            if user_id:  # If session user, redirect with error
+                return redirect(f'/dashboard/?error={str(e)}')
             return Response(
                 {'error': f'Spotify authentication failed: {str(e)}'},
                 status=status.HTTP_400_BAD_REQUEST

@@ -1,0 +1,403 @@
+{% extends "base.html" %}
+
+{% block title %}Profile Setup - Stridify{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width: 600px; margin: 0 auto;">
+    <h1>🏃 Set Up Your Profile</h1>
+    <p>Tell us about yourself so we can create the perfect playlists.</p>
+
+    <form method="post" id="profile-form">
+        {% csrf_token %}
+
+        <h3>Basic Information</h3>
+
+        <div class="form-group">
+            <label for="height_inches">Height (inches)</label>
+            <input type="number" id="height_inches" name="height_inches" step="0.5" placeholder="e.g., 71" value="{{ profile.height_inches|default:'' }}">
+            <small>Optional - helps with stride calculations</small>
+        </div>
+
+        <div class="form-group">
+            <label for="leg_length_inches">Leg Length / Inseam (inches)</label>
+            <input type="number" id="leg_length_inches" name="leg_length_inches" step="0.5" placeholder="e.g., 28" value="{{ profile.leg_length_inches|default:'' }}">
+            <small>Optional - inseam measurement</small>
+        </div>
+
+        <h3>Distance Unit</h3>
+
+        <div class="form-group">
+            <label for="pace_unit">Your Preferred Unit</label>
+            <select id="pace_unit" name="pace_unit" required>
+                <option value="km" {% if profile.pace_unit == 'km' or not pace_unit %}selected{% endif %}>Kilometers</option>
+                <option value="miles" {% if profile.pace_unit == 'miles' %}selected{% endif %}>Miles</option>
+            </select>
+        </div>
+
+        <h3>Your Running Paces</h3>
+        <p style="color: #666; margin-bottom: 1.5rem;">Select your typical pace for each type of run. Fill in at least one.</p>
+
+        <!-- Easy Run -->
+        <div class="form-group">
+            <label>Easy Run <span style="color: #666;">(optional)</span></label>
+            <div style="display: flex; gap: 0.5rem; align-items: center;">
+                <select id="pace_easy_minutes" name="pace_easy_minutes">
+                    <option value="">--</option>
+                    <option value="4" {% if pace_easy_minutes == 4 %}selected{% endif %}>4</option>
+                    <option value="5" {% if pace_easy_minutes == 5 %}selected{% endif %}>5</option>
+                    <option value="6" {% if pace_easy_minutes == 6 %}selected{% endif %}>6</option>
+                    <option value="7" {% if pace_easy_minutes == 7 %}selected{% endif %}>7</option>
+                    <option value="8" {% if pace_easy_minutes == 8 %}selected{% endif %}>8</option>
+                    <option value="9" {% if pace_easy_minutes == 9 %}selected{% endif %}>9</option>
+                    <option value="10" {% if pace_easy_minutes == 10 %}selected{% endif %}>10</option>
+                    <option value="11" {% if pace_easy_minutes == 11 %}selected{% endif %}>11</option>
+                    <option value="12" {% if pace_easy_minutes == 12 %}selected{% endif %}>12</option>
+                    <option value="13" {% if pace_easy_minutes == 13 %}selected{% endif %}>13</option>
+                    <option value="14" {% if pace_easy_minutes == 14 %}selected{% endif %}>14</option>
+                    <option value="15" {% if pace_easy_minutes == 15 %}selected{% endif %}>15</option>
+                </select>
+                <span>:</span>
+                <select id="pace_easy_seconds" name="pace_easy_seconds">
+                    <option value="">--</option>
+                    <option value="00" {% if pace_easy_seconds == 0 %}selected{% endif %}>00</option>
+                    <option value="05" {% if pace_easy_seconds == 5 %}selected{% endif %}>05</option>
+                    <option value="10" {% if pace_easy_seconds == 10 %}selected{% endif %}>10</option>
+                    <option value="15" {% if pace_easy_seconds == 15 %}selected{% endif %}>15</option>
+                    <option value="20" {% if pace_easy_seconds == 20 %}selected{% endif %}>20</option>
+                    <option value="25" {% if pace_easy_seconds == 25 %}selected{% endif %}>25</option>
+                    <option value="30" {% if pace_easy_seconds == 30 %}selected{% endif %}>30</option>
+                    <option value="35" {% if pace_easy_seconds == 35 %}selected{% endif %}>35</option>
+                    <option value="40" {% if pace_easy_seconds == 40 %}selected{% endif %}>40</option>
+                    <option value="45" {% if pace_easy_seconds == 45 %}selected{% endif %}>45</option>
+                    <option value="50" {% if pace_easy_seconds == 50 %}selected{% endif %}>50</option>
+                    <option value="55" {% if pace_easy_seconds == 55 %}selected{% endif %}>55</option>
+                </select>
+            </div>
+            <small>Conversational pace, easy effort</small>
+        </div>
+
+        <!-- Tempo Run -->
+        <div class="form-group">
+            <label>Tempo Run <span style="color: #666;">(optional)</span></label>
+            <div style="display: flex; gap: 0.5rem; align-items: center;">
+                <select id="pace_tempo_minutes" name="pace_tempo_minutes">
+                    <option value="">--</option>
+                    <option value="4" {% if pace_tempo_minutes == 4 %}selected{% endif %}>4</option>
+                    <option value="5" {% if pace_tempo_minutes == 5 %}selected{% endif %}>5</option>
+                    <option value="6" {% if pace_tempo_minutes == 6 %}selected{% endif %}>6</option>
+                    <option value="7" {% if pace_tempo_minutes == 7 %}selected{% endif %}>7</option>
+                    <option value="8" {% if pace_tempo_minutes == 8 %}selected{% endif %}>8</option>
+                    <option value="9" {% if pace_tempo_minutes == 9 %}selected{% endif %}>9</option>
+                    <option value="10" {% if pace_tempo_minutes == 10 %}selected{% endif %}>10</option>
+                    <option value="11" {% if pace_tempo_minutes == 11 %}selected{% endif %}>11</option>
+                    <option value="12" {% if pace_tempo_minutes == 12 %}selected{% endif %}>12</option>
+                    <option value="13" {% if pace_tempo_minutes == 13 %}selected{% endif %}>13</option>
+                    <option value="14" {% if pace_tempo_minutes == 14 %}selected{% endif %}>14</option>
+                    <option value="15" {% if pace_tempo_minutes == 15 %}selected{% endif %}>15</option>
+                </select>
+                <span>:</span>
+                <select id="pace_tempo_seconds" name="pace_tempo_seconds">
+                    <option value="">--</option>
+                    <option value="00" {% if pace_tempo_seconds == 0 %}selected{% endif %}>00</option>
+                    <option value="05" {% if pace_tempo_seconds == 5 %}selected{% endif %}>05</option>
+                    <option value="10" {% if pace_tempo_seconds == 10 %}selected{% endif %}>10</option>
+                    <option value="15" {% if pace_tempo_seconds == 15 %}selected{% endif %}>15</option>
+                    <option value="20" {% if pace_tempo_seconds == 20 %}selected{% endif %}>20</option>
+                    <option value="25" {% if pace_tempo_seconds == 25 %}selected{% endif %}>25</option>
+                    <option value="30" {% if pace_tempo_seconds == 30 %}selected{% endif %}>30</option>
+                    <option value="35" {% if pace_tempo_seconds == 35 %}selected{% endif %}>35</option>
+                    <option value="40" {% if pace_tempo_seconds == 40 %}selected{% endif %}>40</option>
+                    <option value="45" {% if pace_tempo_seconds == 45 %}selected{% endif %}>45</option>
+                    <option value="50" {% if pace_tempo_seconds == 50 %}selected{% endif %}>50</option>
+                    <option value="55" {% if pace_tempo_seconds == 55 %}selected{% endif %}>55</option>
+                </select>
+            </div>
+            <small>Hard but sustainable effort</small>
+        </div>
+
+        <!-- Threshold Run -->
+        <div class="form-group">
+            <label>Threshold Run <span style="color: #666;">(optional)</span></label>
+            <div style="display: flex; gap: 0.5rem; align-items: center;">
+                <select id="pace_threshold_minutes" name="pace_threshold_minutes">
+                    <option value="">--</option>
+                    <option value="4" {% if pace_threshold_minutes == 4 %}selected{% endif %}>4</option>
+                    <option value="5" {% if pace_threshold_minutes == 5 %}selected{% endif %}>5</option>
+                    <option value="6" {% if pace_threshold_minutes == 6 %}selected{% endif %}>6</option>
+                    <option value="7" {% if pace_threshold_minutes == 7 %}selected{% endif %}>7</option>
+                    <option value="8" {% if pace_threshold_minutes == 8 %}selected{% endif %}>8</option>
+                    <option value="9" {% if pace_threshold_minutes == 9 %}selected{% endif %}>9</option>
+                    <option value="10" {% if pace_threshold_minutes == 10 %}selected{% endif %}>10</option>
+                    <option value="11" {% if pace_threshold_minutes == 11 %}selected{% endif %}>11</option>
+                    <option value="12" {% if pace_threshold_minutes == 12 %}selected{% endif %}>12</option>
+                    <option value="13" {% if pace_threshold_minutes == 13 %}selected{% endif %}>13</option>
+                    <option value="14" {% if pace_threshold_minutes == 14 %}selected{% endif %}>14</option>
+                    <option value="15" {% if pace_threshold_minutes == 15 %}selected{% endif %}>15</option>
+                </select>
+                <span>:</span>
+                <select id="pace_threshold_seconds" name="pace_threshold_seconds">
+                    <option value="">--</option>
+                    <option value="00" {% if pace_threshold_seconds == 0 %}selected{% endif %}>00</option>
+                    <option value="05" {% if pace_threshold_seconds == 5 %}selected{% endif %}>05</option>
+                    <option value="10" {% if pace_threshold_seconds == 10 %}selected{% endif %}>10</option>
+                    <option value="15" {% if pace_threshold_seconds == 15 %}selected{% endif %}>15</option>
+                    <option value="20" {% if pace_threshold_seconds == 20 %}selected{% endif %}>20</option>
+                    <option value="25" {% if pace_threshold_seconds == 25 %}selected{% endif %}>25</option>
+                    <option value="30" {% if pace_threshold_seconds == 30 %}selected{% endif %}>30</option>
+                    <option value="35" {% if pace_threshold_seconds == 35 %}selected{% endif %}>35</option>
+                    <option value="40" {% if pace_threshold_seconds == 40 %}selected{% endif %}>40</option>
+                    <option value="45" {% if pace_threshold_seconds == 45 %}selected{% endif %}>45</option>
+                    <option value="50" {% if pace_threshold_seconds == 50 %}selected{% endif %}>50</option>
+                    <option value="55" {% if pace_threshold_seconds == 55 %}selected{% endif %}>55</option>
+                </select>
+            </div>
+            <small>Near-race effort</small>
+        </div>
+
+        <!-- Interval/Speed Work -->
+        <div class="form-group">
+            <label>Interval/Speed Work <span style="color: #666;">(optional)</span></label>
+            <div style="display: flex; gap: 0.5rem; align-items: center;">
+                <select id="pace_interval_minutes" name="pace_interval_minutes">
+                    <option value="">--</option>
+                    <option value="4" {% if pace_interval_minutes == 4 %}selected{% endif %}>4</option>
+                    <option value="5" {% if pace_interval_minutes == 5 %}selected{% endif %}>5</option>
+                    <option value="6" {% if pace_interval_minutes == 6 %}selected{% endif %}>6</option>
+                    <option value="7" {% if pace_interval_minutes == 7 %}selected{% endif %}>7</option>
+                    <option value="8" {% if pace_interval_minutes == 8 %}selected{% endif %}>8</option>
+                    <option value="9" {% if pace_interval_minutes == 9 %}selected{% endif %}>9</option>
+                    <option value="10" {% if pace_interval_minutes == 10 %}selected{% endif %}>10</option>
+                    <option value="11" {% if pace_interval_minutes == 11 %}selected{% endif %}>11</option>
+                    <option value="12" {% if pace_interval_minutes == 12 %}selected{% endif %}>12</option>
+                    <option value="13" {% if pace_interval_minutes == 13 %}selected{% endif %}>13</option>
+                    <option value="14" {% if pace_interval_minutes == 14 %}selected{% endif %}>14</option>
+                    <option value="15" {% if pace_interval_minutes == 15 %}selected{% endif %}>15</option>
+                </select>
+                <span>:</span>
+                <select id="pace_interval_seconds" name="pace_interval_seconds">
+                    <option value="">--</option>
+                    <option value="00" {% if pace_interval_seconds == 0 %}selected{% endif %}>00</option>
+                    <option value="05" {% if pace_interval_seconds == 5 %}selected{% endif %}>05</option>
+                    <option value="10" {% if pace_interval_seconds == 10 %}selected{% endif %}>10</option>
+                    <option value="15" {% if pace_interval_seconds == 15 %}selected{% endif %}>15</option>
+                    <option value="20" {% if pace_interval_seconds == 20 %}selected{% endif %}>20</option>
+                    <option value="25" {% if pace_interval_seconds == 25 %}selected{% endif %}>25</option>
+                    <option value="30" {% if pace_interval_seconds == 30 %}selected{% endif %}>30</option>
+                    <option value="35" {% if pace_interval_seconds == 35 %}selected{% endif %}>35</option>
+                    <option value="40" {% if pace_interval_seconds == 40 %}selected{% endif %}>40</option>
+                    <option value="45" {% if pace_interval_seconds == 45 %}selected{% endif %}>45</option>
+                    <option value="50" {% if pace_interval_seconds == 50 %}selected{% endif %}>50</option>
+                    <option value="55" {% if pace_interval_seconds == 55 %}selected{% endif %}>55</option>
+                </select>
+            </div>
+            <small>Fast, high intensity</small>
+        </div>
+
+        <!-- Long Run -->
+        <div class="form-group">
+            <label>Long Run <span style="color: #666;">(optional)</span></label>
+            <div style="display: flex; gap: 0.5rem; align-items: center;">
+                <select id="pace_long_minutes" name="pace_long_minutes">
+                    <option value="">--</option>
+                    <option value="4" {% if pace_long_minutes == 4 %}selected{% endif %}>4</option>
+                    <option value="5" {% if pace_long_minutes == 5 %}selected{% endif %}>5</option>
+                    <option value="6" {% if pace_long_minutes == 6 %}selected{% endif %}>6</option>
+                    <option value="7" {% if pace_long_minutes == 7 %}selected{% endif %}>7</option>
+                    <option value="8" {% if pace_long_minutes == 8 %}selected{% endif %}>8</option>
+                    <option value="9" {% if pace_long_minutes == 9 %}selected{% endif %}>9</option>
+                    <option value="10" {% if pace_long_minutes == 10 %}selected{% endif %}>10</option>
+                    <option value="11" {% if pace_long_minutes == 11 %}selected{% endif %}>11</option>
+                    <option value="12" {% if pace_long_minutes == 12 %}selected{% endif %}>12</option>
+                    <option value="13" {% if pace_long_minutes == 13 %}selected{% endif %}>13</option>
+                    <option value="14" {% if pace_long_minutes == 14 %}selected{% endif %}>14</option>
+                    <option value="15" {% if pace_long_minutes == 15 %}selected{% endif %}>15</option>
+                </select>
+                <span>:</span>
+                <select id="pace_long_seconds" name="pace_long_seconds">
+                    <option value="">--</option>
+                    <option value="00" {% if pace_long_seconds == 0 %}selected{% endif %}>00</option>
+                    <option value="05" {% if pace_long_seconds == 5 %}selected{% endif %}>05</option>
+                    <option value="10" {% if pace_long_seconds == 10 %}selected{% endif %}>10</option>
+                    <option value="15" {% if pace_long_seconds == 15 %}selected{% endif %}>15</option>
+                    <option value="20" {% if pace_long_seconds == 20 %}selected{% endif %}>20</option>
+                    <option value="25" {% if pace_long_seconds == 25 %}selected{% endif %}>25</option>
+                    <option value="30" {% if pace_long_seconds == 30 %}selected{% endif %}>30</option>
+                    <option value="35" {% if pace_long_seconds == 35 %}selected{% endif %}>35</option>
+                    <option value="40" {% if pace_long_seconds == 40 %}selected{% endif %}>40</option>
+                    <option value="45" {% if pace_long_seconds == 45 %}selected{% endif %}>45</option>
+                    <option value="50" {% if pace_long_seconds == 50 %}selected{% endif %}>50</option>
+                    <option value="55" {% if pace_long_seconds == 55 %}selected{% endif %}>55</option>
+                </select>
+            </div>
+            <small>Comfortable, sustainable distance</small>
+        </div>
+
+        <hr style="margin: 2rem 0; border: none; border-top: 1px solid #ddd;">
+
+        <!-- Race Pace Section -->
+        <div class="form-group">
+            <label for="race_type">What's your goal race distance? <span style="color: #666;">(optional)</span></label>
+            <select id="race_type" name="race_type">
+                <option value="" {% if profile.race_type == '' or not race_type %}selected{% endif %}>None - focusing on general fitness</option>
+                <option value="5k" {% if profile.race_type == '5k' %}selected{% endif %}>5K</option>
+                <option value="10k" {% if profile.race_type == '10k' %}selected{% endif %}>10K</option>
+                <option value="half_marathon" {% if profile.race_type == 'half_marathon' %}selected{% endif %}>Half Marathon</option>
+                <option value="marathon" {% if profile.race_type == 'marathon' %}selected{% endif %}>Marathon</option>
+            </select>
+        </div>
+
+        <!-- Race Pace -->
+        <div class="form-group" id="race_pace_group" style="display: none;">
+            <label>Race Pace</label>
+            <div style="display: flex; gap: 0.5rem; align-items: center;">
+                <select id="pace_race_minutes" name="pace_race_minutes">
+                    <option value="">--</option>
+                    <option value="4" {% if pace_race_minutes == 4 %}selected{% endif %}>4</option>
+                    <option value="5" {% if pace_race_minutes == 5 %}selected{% endif %}>5</option>
+                    <option value="6" {% if pace_race_minutes == 6 %}selected{% endif %}>6</option>
+                    <option value="7" {% if pace_race_minutes == 7 %}selected{% endif %}>7</option>
+                    <option value="8" {% if pace_race_minutes == 8 %}selected{% endif %}>8</option>
+                    <option value="9" {% if pace_race_minutes == 9 %}selected{% endif %}>9</option>
+                    <option value="10" {% if pace_race_minutes == 10 %}selected{% endif %}>10</option>
+                    <option value="11" {% if pace_race_minutes == 11 %}selected{% endif %}>11</option>
+                    <option value="12" {% if pace_race_minutes == 12 %}selected{% endif %}>12</option>
+                    <option value="13" {% if pace_race_minutes == 13 %}selected{% endif %}>13</option>
+                    <option value="14" {% if pace_race_minutes == 14 %}selected{% endif %}>14</option>
+                    <option value="15" {% if pace_race_minutes == 15 %}selected{% endif %}>15</option>
+                </select>
+                <span>:</span>
+                <select id="pace_race_seconds" name="pace_race_seconds">
+                    <option value="">--</option>
+                    <option value="00" {% if pace_race_seconds == 0 %}selected{% endif %}>00</option>
+                    <option value="05" {% if pace_race_seconds == 5 %}selected{% endif %}>05</option>
+                    <option value="10" {% if pace_race_seconds == 10 %}selected{% endif %}>10</option>
+                    <option value="15" {% if pace_race_seconds == 15 %}selected{% endif %}>15</option>
+                    <option value="20" {% if pace_race_seconds == 20 %}selected{% endif %}>20</option>
+                    <option value="25" {% if pace_race_seconds == 25 %}selected{% endif %}>25</option>
+                    <option value="30" {% if pace_race_seconds == 30 %}selected{% endif %}>30</option>
+                    <option value="35" {% if pace_race_seconds == 35 %}selected{% endif %}>35</option>
+                    <option value="40" {% if pace_race_seconds == 40 %}selected{% endif %}>40</option>
+                    <option value="45" {% if pace_race_seconds == 45 %}selected{% endif %}>45</option>
+                    <option value="50" {% if pace_race_seconds == 50 %}selected{% endif %}>50</option>
+                    <option value="55" {% if pace_race_seconds == 55 %}selected{% endif %}>55</option>
+                </select>
+            </div>
+            <small id="race_pace_note"></small>
+        </div>
+
+        <!-- Hidden fields to store km-based values for backend -->
+        <input type="hidden" id="pace_easy_seconds_km" name="pace_easy_seconds_km" value="">
+        <input type="hidden" id="pace_tempo_seconds_km" name="pace_tempo_seconds_km" value="">
+        <input type="hidden" id="pace_threshold_seconds_km" name="pace_threshold_seconds_km" value="">
+        <input type="hidden" id="pace_interval_seconds_km" name="pace_interval_seconds_km" value="">
+        <input type="hidden" id="pace_long_seconds_km" name="pace_long_seconds_km" value="">
+        <input type="hidden" id="pace_race_seconds_km" name="pace_race_seconds_km" value="">
+
+        <div class="button-group" style="margin-top: 2rem;">
+            <button type="submit" class="btn btn-primary">Save Profile</button>
+            <a href="/dashboard/" class="btn btn-secondary">Cancel</a>
+        </div>
+    </form>
+</div>
+
+<div class="card" style="max-width: 600px; margin: 2rem auto; background-color: #f0f8ff;">
+    <h3>Why we ask for your information</h3>
+    <p><strong>Your paces:</strong> Help us calculate your cadence (steps per minute) and match you with songs that keep you in rhythm. Different workouts have different paces.</p>
+    <p><strong>Your measurements:</strong> Help us understand your stride and body type for better cadence calculations.</p>
+</div>
+
+<script>
+const KM_PER_MILE = 1.60934;
+
+function updateConversions() {
+    const unit = document.getElementById('pace_unit').value;
+    const paceFields = ['pace_easy', 'pace_tempo', 'pace_threshold', 'pace_interval', 'pace_long', 'pace_race'];
+
+    paceFields.forEach(fieldId => {
+        const minutesElement = document.getElementById(fieldId + '_minutes');
+        const secondsElement = document.getElementById(fieldId + '_seconds');
+        const hiddenElement = document.getElementById(fieldId + '_seconds_km');
+
+        if (minutesElement && secondsElement && hiddenElement) {
+            const minutes = minutesElement.value ? parseInt(minutesElement.value) : null;
+            const seconds = secondsElement.value ? parseInt(secondsElement.value) : null;
+
+            if (minutes !== null && seconds !== null) {
+                const totalSeconds = minutes * 60 + seconds;
+                // Convert based on unit selection
+                const kmSeconds = unit === 'miles' ? Math.round(totalSeconds * KM_PER_MILE) : totalSeconds;
+                hiddenElement.value = kmSeconds;
+            } else {
+                hiddenElement.value = '';
+            }
+        }
+    });
+}
+
+function updateRacePaceDisplay() {
+    const raceType = document.getElementById('race_type').value;
+    const racePaceGroup = document.getElementById('race_pace_group');
+    const racePaceNote = document.getElementById('race_pace_note');
+
+    if (raceType) {
+        racePaceGroup.style.display = 'block';
+        const raceLabel = raceType.replace(/_/g, ' ').toUpperCase();
+        racePaceNote.textContent = `Your target ${raceLabel} race pace`;
+    } else {
+        racePaceGroup.style.display = 'none';
+        document.getElementById('pace_race_minutes').value = '';
+        document.getElementById('pace_race_seconds').value = '';
+        document.getElementById('pace_race_seconds_km').value = '';
+    }
+}
+
+// Event listeners
+document.getElementById('pace_unit').addEventListener('change', updateConversions);
+document.getElementById('race_type').addEventListener('change', updateRacePaceDisplay);
+
+// Add event listeners to all pace select fields
+const paceFields = ['pace_easy', 'pace_tempo', 'pace_threshold', 'pace_interval', 'pace_long', 'pace_race'];
+paceFields.forEach(fieldId => {
+    const minutesElement = document.getElementById(fieldId + '_minutes');
+    const secondsElement = document.getElementById(fieldId + '_seconds');
+    if (minutesElement) minutesElement.addEventListener('change', updateConversions);
+    if (secondsElement) secondsElement.addEventListener('change', updateConversions);
+});
+
+// Form submission - validate at least one pace is provided
+document.getElementById('profile-form').addEventListener('submit', function(e) {
+    const paceFields = ['pace_easy', 'pace_tempo', 'pace_threshold', 'pace_interval', 'pace_long', 'pace_race'];
+    const hasAtLeastOne = paceFields.some(fieldId => {
+        const minutesField = document.getElementById(fieldId + '_minutes');
+        const secondsField = document.getElementById(fieldId + '_seconds');
+        return minutesField && secondsField && minutesField.value !== '' && secondsField.value !== '';
+    });
+
+    if (!hasAtLeastOne) {
+        e.preventDefault();
+        alert('Please select at least one running pace');
+        return false;
+    }
+
+    // If race pace group is shown, race pace is required
+    if (document.getElementById('race_pace_group').style.display !== 'none') {
+        const racePaceMinutes = document.getElementById('pace_race_minutes').value;
+        const racePaceSeconds = document.getElementById('pace_race_seconds').value;
+        if (!racePaceMinutes || !racePaceSeconds) {
+            e.preventDefault();
+            alert('Please select your race pace');
+            return false;
+        }
+    }
+});
+
+// Initialize on page load
+document.addEventListener('DOMContentLoaded', () => {
+    updateRacePaceDisplay();
+    updateConversions();
+});
+</script>
+
+{% endblock %}
+
+

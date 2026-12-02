@@ -31,12 +31,76 @@ class RunnerProfile(models.Model):
         blank=True,
     )
 
-    # User's target pace in seconds per km
+    # User's target pace in seconds per km (kept for backward compatibility)
     target_pace_seconds = models.PositiveIntegerField(
         null=True,
         blank=True,
         validators=[MinValueValidator(1)],
         help_text="Target running pace in seconds per kilometer",
+    )
+
+    # Preferred distance unit for display
+    pace_unit = models.CharField(
+        max_length=10,
+        choices=[('km', 'Kilometers'), ('miles', 'Miles')],
+        default='km',
+    )
+
+    # Race type preference
+    race_type = models.CharField(
+        max_length=50,
+        choices=[
+            ('', 'None - focusing on general fitness'),
+            ('5k', '5K'),
+            ('10k', '10K'),
+            ('half_marathon', 'Half Marathon'),
+            ('marathon', 'Marathon'),
+        ],
+        blank=True,
+        default='',
+    )
+
+    # Specific pace types in seconds per km
+    pace_easy_seconds = models.PositiveIntegerField(
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(1)],
+        help_text="Easy run pace in seconds per kilometer",
+    )
+
+    pace_tempo_seconds = models.PositiveIntegerField(
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(1)],
+        help_text="Tempo run pace in seconds per kilometer",
+    )
+
+    pace_threshold_seconds = models.PositiveIntegerField(
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(1)],
+        help_text="Threshold run pace in seconds per kilometer",
+    )
+
+    pace_interval_seconds = models.PositiveIntegerField(
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(1)],
+        help_text="Interval/speed work pace in seconds per kilometer",
+    )
+
+    pace_long_seconds = models.PositiveIntegerField(
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(1)],
+        help_text="Long run pace in seconds per kilometer",
+    )
+
+    pace_race_seconds = models.PositiveIntegerField(
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(1)],
+        help_text="Race pace in seconds per kilometer",
     )
 
     # Measured stride length at a specific pace (see measured_pace_seconds)

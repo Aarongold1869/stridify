@@ -9,7 +9,6 @@ class RunnerProfileAdmin(admin.ModelAdmin):
         "height_display",
         "leg_length_display",
         "target_pace_display",
-        "measured_cadence_display",
         "created_at",
     )
     list_filter = ("created_at", "updated_at")
@@ -31,9 +30,32 @@ class RunnerProfileAdmin(admin.ModelAdmin):
             },
         ),
         (
-            "Running Profile",
+            "Preferences",
             {
-                "fields": ("target_pace_seconds", "measured_cadence_spm", "step_length_inches", "cadence_observed_pace_seconds"),
+                "fields": ("pace_unit", "race_type"),
+            },
+        ),
+        (
+            "Running Paces (seconds/km)",
+            {
+                "fields": (
+                    "target_pace_seconds",
+                    "pace_easy_seconds",
+                    "pace_tempo_seconds",
+                    "pace_threshold_seconds",
+                    "pace_interval_seconds",
+                    "pace_long_seconds",
+                    "pace_race_seconds",
+                ),
+            },
+        ),
+        (
+            "Measurements",
+            {
+                "fields": (
+                    "measured_step_length_inches",
+                    "measured_pace_seconds",
+                ),
             },
         ),
         (
@@ -63,15 +85,9 @@ class RunnerProfileAdmin(admin.ModelAdmin):
         if obj.target_pace_seconds:
             minutes = obj.target_pace_seconds // 60
             seconds = obj.target_pace_seconds % 60
-            return f"{minutes}:{seconds:02d}/mile"
+            return f"{minutes}:{seconds:02d}/km"
         return "—"
     target_pace_display.short_description = "Target Pace"
-
-    def measured_cadence_display(self, obj):
-        if obj.measured_cadence_spm:
-            return f"{obj.measured_cadence_spm} SPM"
-        return "—"
-    measured_cadence_display.short_description = "Measured Cadence"
 
 
 @admin.register(UserGenrePreference)

@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+
+{% block title %}Stridify - Running Playlists{% endblock %}
+
+{% block content %}
+<div style="text-align: center; padding: 4rem 1rem;">
+    <h1>🏃 Stridify</h1>
+    <p style="font-size: 1.2rem; color: #666; margin-bottom: 2rem;">Running Playlists Synced to Your Cadence</p>
+
+    <p style="margin-bottom: 2rem; max-width: 600px; margin-left: auto; margin-right: auto;">
+        Stridify creates personalized music playlists that match your running speed. By calculating your running cadence (steps per minute) and converting it to BPM, we build playlists that keep you in rhythm.
+    </p>
+
+    <div style="margin-bottom: 3rem;">
+        <a href="/register/" class="btn btn-primary" style="padding: 1rem 2rem; font-size: 1.1rem;">Get Started</a>
+        <a href="/login/" class="btn btn-secondary" style="padding: 1rem 2rem; font-size: 1.1rem; margin-left: 1rem;">Log In</a>
+    </div>
+
+    <div style="background-color: white; padding: 2rem; border-radius: 8px; max-width: 800px; margin: 0 auto; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+        <h2>Features</h2>
+        <ul style="text-align: left; display: inline-block; list-style: none;">
+            <li style="padding: 0.5rem; margin-bottom: 0.5rem;">✓ Cadence-based BPM calculation</li>
+            <li style="padding: 0.5rem; margin-bottom: 0.5rem;">✓ Personalized track recommendations</li>
+            <li style="padding: 0.5rem; margin-bottom: 0.5rem;">✓ Spotify integration</li>
+            <li style="padding: 0.5rem; margin-bottom: 0.5rem;">✓ Genre and energy-based filtering</li>
+            <li style="padding: 0.5rem; margin-bottom: 0.5rem;">✓ Export playlists to Spotify</li>
+        </ul>
+    </div>
+</div>
+{% endblock %}

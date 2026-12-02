@@ -5,7 +5,7 @@ from django.utils import timezone
 from datetime import timedelta
 from decimal import Decimal
 from music.models import Track, Genre, TrackProviderMapping
-from music.services.audio_analysis_service import AudioAnalysisService
+# from music.services.audio_analysis_service import AudioAnalysisService
 from music.services.lastfm_service import LastFmService
 from music.services.sonovault_service import SonoVaultService
 
@@ -128,8 +128,8 @@ class SpotifyService:
             bpm = SonoVaultService.get_track_bpm(isrc)
 
         # Fallback 2: audio analysis on preview URL
-        if not bpm:
-            bpm = AudioAnalysisService.get_tempo_for_track(spotify_track)
+        # if not bpm:
+        #     bpm = AudioAnalysisService.get_tempo_for_track(spotify_track)
 
         # Fallback 3: Last.fm genre-based estimation
         if not bpm:

@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block title %}Playlists - Stridify{% endblock %}
+
+{% block content %}
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+    <h1>Your Playlists</h1>
+    <a href="/playlists/generate/" class="btn btn-primary">Generate New Playlist</a>
+</div>
+
+{% if not playlists %}
+    <div class="card" style="text-align: center; padding: 3rem;">
+        <h2>No playlists yet</h2>
+        <p>Generate your first running playlist!</p>
+        <a href="/playlists/generate/" class="btn btn-primary" style="margin-top: 1rem;">Create Playlist</a>
+    </div>
+{% else %}
+    <div class="grid">
+        {% for playlist in playlists %}
+            <div class="card">
+                <h3>{{ playlist.name }}</h3>
+                <div class="playlist-meta">
+                    <strong>Pace:</strong> {{ playlist.target_pace_seconds }} sec/km
+                </div>
+                <div class="playlist-meta">
+                    <strong>Duration:</strong> {{ playlist.duration_minutes }} min
+                </div>
+                <div class="playlist-meta">
+                    <strong>BPM Target:</strong> <span class="badge badge-info">{{ playlist.target_bpm }}</span>
+                </div>
+                <div class="playlist-meta">
+                    <strong>Tracks:</strong> {{ playlist.playlist_tracks.count }}
+                </div>
+                <div class="playlist-meta">
+                    <small>Created {{ playlist.created_at|date:"M d, Y H:i" }}</small>
+                </div>
+                <div class="button-group" style="margin-top: 1rem;">
+                    <a href="/playlists/{{ playlist.id }}/" class="btn btn-primary">View Tracks</a>
+                    <form method="post" action="/playlists/{{ playlist.id }}/delete/" style="display: inline; flex: 1;">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-danger" style="width: 100%;" onclick="return confirm('Delete this playlist?')">Delete</button>
+                    </form>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+{% endif %}
+{% endblock %}

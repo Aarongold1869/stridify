@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+
+{% block title %}Generate Playlist - Stridify{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width: 600px; margin: 0 auto;">
+    <h1>🎵 Generate Running Playlist</h1>
+    <p>Create a personalized playlist matched to your running cadence.</p>
+
+    {% if profile %}
+        {% if pace_options %}
+            <form id="generate-form" method="post" hx-post="/api/v1/playlists/generate/" hx-target="#result">
+                {% csrf_token %}
+
+                <div class="form-group">
+                    <label for="target_pace">Select Running Pace</label>
+                    <select id="target_pace" name="target_pace_seconds" required onchange="updatePaceInfo()">
+                        <option value="">-- Select Running Type --</option>
+                        {% for pace in pace_options %}
+                            <option value="{{ pace.pace_seconds }}">
+                                {{ pace.label }} - {{ pace.cadence_spm }} SPM / {{ pace.target_bpm }} BPM
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div id="pace-info" class="card" style="background-color: #f0f8ff; margin-bottom: 2rem; display: none;">
+                    <strong>Running Metrics:</strong>
+                    <div id="metrics-content"></div>
+                </div>
+
+                <div class="form-group">
+                    <label for="playlist_name">Playlist Name (optional)</label>
+                    <input type="text" id="playlist_name" name="playlist_name" placeholder="e.g., Easy Run Hip Hop">
+                </div>
+
+                <div class="form-group">
+                    <label for="duration_minutes">Duration (minutes)</label>
+                    <select id="duration_minutes" name="duration_minutes" required>
+                        <option value="">-- Select Duration --</option>
+                        <option value="15">15 minutes</option>
+                        <option value="30" selected>30 minutes</option>
+                        <option value="45">45 minutes</option>
+                        <option value="60">60 minutes</option>
+                        <option value="75">75 minutes (1h 15m)</option>
+                        <option value="90">90 minutes (1h 30m)</option>
+                        <option value="120">120 minutes (2 hours)</option>
+                        <option value="180">180 minutes (3 hours)</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="target_energy">Target Energy (optional)</label>
+                    <input type="number" id="target_energy" name="target_energy" min="0" max="1" step="0.1" placeholder="0-1 (0=calm, 1=energetic)">
+                </div>
+
+                <div class="button-group">
+                    <button type="submit" class="btn btn-primary" hx-indicator="#spinner">
+                        <span id="spinner" class="spinner" style="display: none;"></span>
+                        Generate Playlist
+                    </button>
+                    <a href="/dashboard/" class="btn btn-secondary">Cancel</a>
+                </div>
+            </form>
+        {% else %}
+            <div class="alert alert-warning">
+                Please <a href="/profile/">set up your running paces in your profile</a> before generating playlists.
+            </div>
+        {% endif %}
+
+        <div id="result" style="margin-top: 2rem;"></div>
+
+    {% else %}
+        <div class="alert alert-warning">
+            Please <a href="/profile/">set up your profile</a> first before generating playlists.
+        </div>
+    {% endif %}
+</div>
+
+<script>
+    // Store pace data for quick access
+    const paceData = {
+        {% for pace in pace_options %}
+            '{{ pace.pace_seconds }}': {
+                label: '{{ pace.label }}',
+                cadence_spm: {{ pace.cadence_spm }},
+                target_bpm: {{ pace.target_bpm }},
+            },
+        {% endfor %}
+    };
+
+    function updatePaceInfo() {
+        const selectEl = document.getElementById('target_pace');
+        const paceSeconds = selectEl.value;
+        const infoDiv = document.getElementById('pace-info');
+        const contentDiv = document.getElementById('metrics-content');
+
+        if (paceSeconds && paceData[paceSeconds]) {
+            const data = paceData[paceSeconds];
+            contentDiv.innerHTML = `
+                <ul>
+                    <li><strong>Cadence:</strong> ${data.cadence_spm} steps per minute</li>
+                    <li><strong>Target BPM:</strong> ${data.target_bpm} beats per minute</li>
+                </ul>
+            `;
+            infoDiv.style.display = 'block';
+        } else {
+            infoDiv.style.display = 'none';
+        }
+    }
+
+    // Handle form submission
+    document.getElementById('generate-form').addEventListener('htmx:afterSwap', function(evt) {
+        // Check if we got a playlist redirect
+        if (evt.detail.xhr.status === 201) {
+            // Parse response and redirect
+            try {
+                const data = JSON.parse(evt.detail.xhr.responseText);
+                window.location.href = '/playlists/' + data.id + '/';
+            } catch (e) {
+                console.log('Playlist generated');
+            }
+        }
+    });
+</script>
+{% endblock %}

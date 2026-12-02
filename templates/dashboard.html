@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Stridify{% endblock %}
+
+{% block content %}
+<h1>Welcome, {{ user.username }}! 🏃</h1>
+
+{% if not profile %}
+    <div class="alert alert-info">
+        <strong>Welcome to Stridify!</strong> Let's get you set up. First, we need some information about your running.
+        <br><a href="/profile/" class="btn btn-primary" style="margin-top: 1rem;">Set Up Your Profile</a>
+    </div>
+{% endif %}
+
+<div class="stats">
+    <div class="stat-card">
+        <div class="stat-value">{{ total_playlists }}</div>
+        <div class="stat-label">Playlists Generated</div>
+    </div>
+    {% if profile %}
+        <div class="stat-card">
+            <div class="stat-value">{{ profile.target_cadence_spm|default:"—" }}</div>
+            <div class="stat-label">Target Cadence (SPM)</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value">{{ profile.target_bpm|default:"—" }}</div>
+            <div class="stat-label">Target BPM</div>
+        </div>
+    {% endif %}
+</div>
+
+{% if profile %}
+    {% if not spotify_connected %}
+        <div class="alert alert-warning" style="margin-bottom: 2rem;">
+            <strong>Connect Your Spotify Account</strong> to automatically generate running playlists based on your music preferences.
+            <br><a href="/auth/spotify/login/" class="btn btn-primary" style="margin-top: 1rem;">🎵 Connect Spotify</a>
+        </div>
+    {% else %}
+        <div class="alert alert-success">
+            ✓ Spotify connected! Your playlists are automatically generated based on your music preferences.
+        </div>
+    {% endif %}
+
+    <div class="card">
+        <div class="card-title">Quick Actions</div>
+        <div class="button-group">
+            {% if spotify_connected %}
+                <a href="/playlists/" class="btn btn-primary">View All Playlists</a>
+            {% endif %}
+            <a href="/profile/" class="btn btn-secondary">Edit Profile</a>
+        </div>
+    </div>
+{% endif %}
+
+{% if playlists %}
+    <div class="card">
+        <div class="card-title">Recent Playlists</div>
+        {% for playlist in playlists %}
+            <div class="playlist-card" style="margin-bottom: 1rem;">
+                <div class="playlist-info">
+                    <h3>{{ playlist.name }}</h3>
+                    <div class="playlist-meta">
+                        <strong>Pace:</strong> {{ playlist.target_pace_seconds }} sec/km
+                    </div>
+                    <div class="playlist-meta">
+                        <strong>Duration:</strong> {{ playlist.duration_minutes }} min
+                    </div>
+                    <div class="playlist-meta">
+                        <strong>Tracks:</strong> {{ playlist.playlist_tracks.count }}
+                    </div>
+                    <div class="playlist-meta">
+                        <small>Created {{ playlist.created_at|date:"M d, Y" }}</small>
+                    </div>
+                </div>
+                <div class="playlist-actions">
+                    <a href="/playlists/{{ playlist.id }}/" class="btn btn-primary">View</a>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+{% endif %}
+{% endblock %}
