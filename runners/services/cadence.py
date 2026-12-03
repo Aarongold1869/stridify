@@ -10,15 +10,16 @@ INCHES_PER_MILE = Decimal("63360")
 SECONDS_PER_MINUTE = Decimal("60")
 LEG_LENGTH_TO_STEP_RATIO = Decimal("0.43")
 
-# Empirical stride length data: height_inches -> (min_stride, typical_stride, max_stride)
-# Based on running biomechanics studies of recreational runners at moderate pace
-# Stride = full gait cycle (both feet complete a step)
-STRIDE_LENGTH_BY_HEIGHT = {
-    60: (Decimal("31"), Decimal("35.5"), Decimal("40")),      # 5'0"
-    64: (Decimal("33"), Decimal("38.0"), Decimal("43")),      # 5'4"
-    68: (Decimal("35"), Decimal("41.5"), Decimal("48")),      # 5'8"
-    72: (Decimal("37"), Decimal("45.5"), Decimal("54")),      # 6'0"
-    74: (Decimal("39"), Decimal("48.5"), Decimal("58")),      # 6'2"
+# Empirical stride length data by pace and height
+# Data from running biomechanics studies across different paces and heights
+# Paces: 600s/mi (10:00), 540s/mi (9:00), 480s/mi (8:00), 420s/mi (7:00)
+# Heights in inches: 64" (5'4"), 67" (5'7"), 70" (5'10"), 73" (6'1")
+# Stride values in inches (full gait cycle, both feet)
+STRIDE_LENGTH_BY_PACE_AND_HEIGHT = {
+    600: {64: Decimal("74.4"), 67: Decimal("74.4"), 70: Decimal("75.6"), 73: Decimal("76.8")},    # 10:00/mi (~168 SPM)
+    540: {64: Decimal("80.4"), 67: Decimal("81.6"), 70: Decimal("81.6"), 73: Decimal("82.8")},   # 9:00/mi (~172 SPM)
+    480: {64: Decimal("87.6"), 67: Decimal("88.8"), 70: Decimal("90.0"), 73: Decimal("91.2")},   # 8:00/mi (~176 SPM)
+    420: {64: Decimal("97.2"), 67: Decimal("98.4"), 70: Decimal("99.6"), 73: Decimal("100.8")},  # 7:00/mi (~182 SPM)
 }
 
 
@@ -91,72 +92,120 @@ def derive_step_length(
         Decimal("0.01"),
         rounding=ROUND_HALF_UP,
     )
-
-
-def estimate_stride_from_height(
+def estimate_stride_from_pace_and_height(
+    pace_seconds_per_mile: Decimal,
     height_inches: Decimal,
 ) -> Decimal:
     """
-    Estimate typical running stride length from height using
-    empirical biomechanical data.
+    Estimate running stride length based on pace and height using empirical data.
 
-    Stride = distance covered in one complete gait cycle (both feet).
-    Uses midpoint of typical range for recreational runners at
-    moderate pace (~160-180 SPM).
+    Stride varies significantly by pace - faster paces use longer strides,
+    slower paces use shorter strides. This function interpolates from the
+    empirical stride table across both height and pace dimensions.
 
-    If height falls between data points, interpolates linearly.
-    Uses empirical data from running biomechanics studies.
+    Args:
+        pace_seconds_per_mile: Running pace in seconds per mile
+        height_inches: Runner's height in inches
+
+    Returns:
+        Estimated stride length in inches (full gait cycle, both feet)
     """
 
+    if pace_seconds_per_mile <= 0:
+        raise ValueError("Pace must be greater than zero.")
     if height_inches <= 0:
         raise ValueError("Height must be greater than zero.")
 
-    height_int = int(height_inches)
+    # Get pace range from table
+    paces = sorted(STRIDE_LENGTH_BY_PACE_AND_HEIGHT.keys())
 
-    # Exact match in table
-    if height_int in STRIDE_LENGTH_BY_HEIGHT:
-        _, typical_stride, _ = STRIDE_LENGTH_BY_HEIGHT[height_int]
-        return typical_stride
+    # Clamp or interpolate pace
+    if pace_seconds_per_mile >= paces[-1]:
+        pace_key = paces[-1]  # Slowest pace
+    elif pace_seconds_per_mile <= paces[0]:
+        pace_key = paces[0]  # Fastest pace
+    else:
+        # Find surrounding paces for interpolation
+        p1 = None
+        p2 = None
+        for p in paces:
+            if p <= pace_seconds_per_mile:
+                p1 = p
+            if p > pace_seconds_per_mile and p2 is None:
+                p2 = p
+                break
 
-    # Find surrounding data points for interpolation
-    heights = sorted(STRIDE_LENGTH_BY_HEIGHT.keys())
+        if p1 is None or p2 is None:
+            pace_key = paces[0]
+        else:
+            # Interpolate between two pace points
+            heights_p1 = sorted(STRIDE_LENGTH_BY_PACE_AND_HEIGHT[p1].keys())
+            heights_p2 = sorted(STRIDE_LENGTH_BY_PACE_AND_HEIGHT[p2].keys())
 
-    if height_int < heights[0]:
-        # Below minimum height in data - use minimum
-        _, typical_stride, _ = STRIDE_LENGTH_BY_HEIGHT[heights[0]]
-        return typical_stride
+            # Interpolate stride for each pace
+            h_int = int(height_inches)
 
-    if height_int > heights[-1]:
-        # Above maximum height in data - use maximum
-        _, typical_stride, _ = STRIDE_LENGTH_BY_HEIGHT[heights[-1]]
-        return typical_stride
+            stride_p1 = _interpolate_stride_for_pace(STRIDE_LENGTH_BY_PACE_AND_HEIGHT[p1], h_int)
+            stride_p2 = _interpolate_stride_for_pace(STRIDE_LENGTH_BY_PACE_AND_HEIGHT[p2], h_int)
 
-    # Find surrounding points
+            # Interpolate between paces
+            pace_fraction = (pace_seconds_per_mile - Decimal(p1)) / Decimal(p2 - p1)
+            stride = stride_p1 + (stride_p2 - stride_p1) * pace_fraction
+
+            return stride.quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)
+
+    # Use single pace point, interpolate height
+    return _interpolate_stride_for_pace(STRIDE_LENGTH_BY_PACE_AND_HEIGHT[pace_key], int(height_inches))
+
+
+def _interpolate_stride_for_pace(
+    height_stride_dict: dict,
+    height_inches: int,
+) -> Decimal:
+    """
+    Interpolate stride for a specific pace across different heights.
+
+    Args:
+        height_stride_dict: Dict mapping height (inches) to stride (inches)
+        height_inches: Target height in inches
+
+    Returns:
+        Interpolated stride length
+    """
+
+    heights = sorted(height_stride_dict.keys())
+
+    # Exact match
+    if height_inches in height_stride_dict:
+        return height_stride_dict[height_inches]
+
+    # Out of range
+    if height_inches < heights[0]:
+        return height_stride_dict[heights[0]]
+    if height_inches > heights[-1]:
+        return height_stride_dict[heights[-1]]
+
+    # Interpolate between surrounding heights
     h1 = None
     h2 = None
-    for i, h in enumerate(heights):
-        if h < height_int:
+    for h in heights:
+        if h < height_inches:
             h1 = h
-        if h > height_int and h2 is None:
+        elif h > height_inches and h2 is None:
             h2 = h
             break
 
     if h1 is None or h2 is None:
-        _, typical_stride, _ = STRIDE_LENGTH_BY_HEIGHT[height_int]
-        return typical_stride
+        return height_stride_dict[heights[0]]
 
-    # Linear interpolation between two data points
-    _, stride1, _ = STRIDE_LENGTH_BY_HEIGHT[h1]
-    _, stride2, _ = STRIDE_LENGTH_BY_HEIGHT[h2]
+    stride1 = height_stride_dict[h1]
+    stride2 = height_stride_dict[h2]
 
-    # Interpolate
-    fraction = Decimal(height_int - h1) / Decimal(h2 - h1)
-    interpolated = stride1 + (stride2 - stride1) * fraction
+    fraction = Decimal(height_inches - h1) / Decimal(h2 - h1)
+    return stride1 + (stride2 - stride1) * fraction
 
-    return interpolated.quantize(
-        Decimal("0.1"),
-        rounding=ROUND_HALF_UP,
-    )
+
+
 
 
 def estimate_step_length_from_leg_length(
@@ -253,23 +302,25 @@ def resolve_runner_cadence(
             source="measured_step_length",
         )
 
-    # Priority 2: Estimate from height
+    # Priority 2: Estimate from height using pace-dependent stride table
     if height_inches is not None:
         if height_inches <= 0:
             raise ValueError("Height must be greater than zero.")
 
-        estimated_stride = estimate_stride_from_height(height_inches)
+        estimated_stride = estimate_stride_from_pace_and_height(pace_seconds_per_mile, height_inches)
+        # Convert stride (full gait cycle) to step (single foot)
+        estimated_step_length = estimated_stride / Decimal("2")
 
         cadence = calculate_cadence(
             int(pace_seconds_per_mile),
-            estimated_stride,
+            estimated_step_length,
         )
 
         return CadenceResult(
             target_pace_seconds=target_pace_seconds,
             cadence_spm=cadence,
-            step_length_inches=estimated_stride,
-            source="estimated_from_height",
+            step_length_inches=estimated_step_length,
+            source="estimated_from_pace_and_height",
         )
 
     # Priority 3: Estimate from leg length

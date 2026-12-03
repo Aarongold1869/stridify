@@ -324,8 +324,8 @@ function updateConversions() {
 
             if (minutes !== null && seconds !== null) {
                 const totalSeconds = minutes * 60 + seconds;
-                // Convert based on unit selection
-                const kmSeconds = unit === 'miles' ? Math.round(totalSeconds * KM_PER_MILE) : totalSeconds;
+                // Convert to seconds/km (always store in km internally)
+                const kmSeconds = unit === 'miles' ? Math.round(totalSeconds / KM_PER_MILE) : totalSeconds;
                 hiddenElement.value = kmSeconds;
             } else {
                 hiddenElement.value = '';

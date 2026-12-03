@@ -59,6 +59,7 @@ class SonoVaultService:
                     'bpm': bpm,
                     'key': track.get('key_musical'),
                     'isrc': track.get('isrc'),
+                    'genres': track.get('genre', []),
                     'source': 'sonovault'
                 }
             return None

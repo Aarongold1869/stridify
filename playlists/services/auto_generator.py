@@ -122,35 +122,37 @@ def _generate_playlist_for_pace_and_genre(
     """
     Generate a single playlist for a specific pace, BPM, and genre.
     Prioritizes 1.0:1.0 sync ratio matches, allows 2.0, excludes 0.5.
+
+    If genre has few tracks, includes untagged tracks (tracks without any genres).
     """
     from music.choices import SyncRatio
 
-    # Get tracks matching this genre
-    matching_tracks = Track.objects.filter(
+    # Get tracks matching this genre OR tracks without genres (fallback)
+    genre_tracks = Track.objects.filter(
         genres=genre,
         provider_mappings__user=user,
     ).distinct()
 
+    # If not enough tracks with this genre, include untagged tracks
+    if genre_tracks.count() < 10:
+        untagged_tracks = Track.objects.filter(
+            genres__isnull=True,
+            provider_mappings__user=user,
+        ).distinct()
+        matching_tracks = genre_tracks | untagged_tracks
+    else:
+        matching_tracks = genre_tracks
+
     if not matching_tracks.exists():
         return None
-
-    # Create playlist
-    playlist = Playlist.objects.create(
-        user=user,
-        name=playlist_name,
-        target_pace_seconds=target_pace_seconds,
-        target_cadence_spm=cadence_spm,
-        target_bpm=target_bpm,
-        duration_minutes=duration_minutes,
-    )
 
     # Score and rank tracks, preferring 1.0 sync ratio
     # Calculate target BPMs for different sync ratios
     target_bpm_1_0 = calculate_target_bpm(cadence_spm, SyncRatio.ONE_TO_ONE)
     target_bpm_2_0 = calculate_target_bpm(cadence_spm, SyncRatio.DOUBLE_TIME)
 
-    # Allow ±5% tolerance for BPM matching
-    bpm_tolerance = target_bpm_1_0 * Decimal("0.05")
+    # Allow ±10% tolerance for BPM matching (increased from 5% to handle smaller libraries)
+    bpm_tolerance = target_bpm_1_0 * Decimal("0.10")
 
     scored_tracks = []
     for track in matching_tracks:
@@ -180,6 +182,20 @@ def _generate_playlist_for_pace_and_genre(
             'sync_ratio': sync_ratio,
             'bpm_diff': bpm_diff_1_0 if sync_ratio == SyncRatio.ONE_TO_ONE else bpm_diff_2_0,
         })
+
+    # Only create playlist if we have matching tracks
+    if not scored_tracks:
+        return None
+
+    # Create playlist
+    playlist = Playlist.objects.create(
+        user=user,
+        name=playlist_name,
+        target_pace_seconds=target_pace_seconds,
+        target_cadence_spm=cadence_spm,
+        target_bpm=target_bpm,
+        duration_minutes=duration_minutes,
+    )
 
     # Sort by score (highest first)
     scored_tracks.sort(key=lambda x: x['score'], reverse=True)

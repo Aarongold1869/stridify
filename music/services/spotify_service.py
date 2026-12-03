@@ -126,10 +126,13 @@ class SpotifyService:
         bpm = features['bpm'] if features else None
         energy = features['energy'] if features else Decimal('0.5')
 
-        # Fallback 1: SonoVault by ISRC (most reliable)
+        # Fallback 1: SonoVault by ISRC (most reliable) - also get genres
+        sonovault_data = None
         isrc = spotify_track.get('external_ids', {}).get('isrc')
-        if not bpm and isrc:
-            bpm = SonoVaultService.get_track_bpm(isrc)
+        if isrc:
+            sonovault_data = SonoVaultService.get_track_by_isrc(isrc)
+            if sonovault_data and not bpm:
+                bpm = sonovault_data.get('bpm')
 
         # Fallback 2: audio analysis on preview URL
         # if not bpm:
@@ -182,29 +185,37 @@ class SpotifyService:
             }
         )
 
-        # Sync genres
-        self._sync_genres(track, spotify_track)
+        # Sync genres from Spotify and SonoVault
+        self._sync_genres(track, spotify_track, sonovault_data)
 
         return track, created
 
-    def _sync_genres(self, track, spotify_track):
-        """Sync genres from Spotify track to Stridify"""
-        # Get artist genres (Spotify doesn't provide track-level genres)
+    def _sync_genres(self, track, spotify_track, sonovault_data=None):
+        """Sync genres from Spotify and SonoVault sources"""
+        genres_to_add = set()
+
+        # Get genres from SonoVault (highest priority)
+        if sonovault_data and sonovault_data.get('genres'):
+            for genre_name in sonovault_data['genres']:
+                genres_to_add.add(genre_name.strip().title())
+
+        # Get artist genres from Spotify (fallback)
         artist_id = spotify_track['artists'][0]['id']
         try:
             artist = self.sp.artist(artist_id)
             spotify_genres = artist.get('genres', [])
-
             for genre_name in spotify_genres:
-                # Normalize genre name
-                genre_name = genre_name.strip().title()
-                genre, _ = Genre.objects.get_or_create(
-                    name=genre_name,
-                    defaults={'slug': genre_name.lower().replace(' ', '-')}
-                )
-                track.genres.add(genre)
+                genres_to_add.add(genre_name.strip().title())
         except Exception as e:
             print(f"Error syncing genres for artist {artist_id}: {e}")
+
+        # Add all collected genres to track
+        for genre_name in genres_to_add:
+            genre, _ = Genre.objects.get_or_create(
+                name=genre_name,
+                defaults={'slug': genre_name.lower().replace(' ', '-')}
+            )
+            track.genres.add(genre)
 
     def create_playlist(self, access_token, playlist_name, track_uris, is_public=False):
         """Create a Spotify playlist and add tracks"""

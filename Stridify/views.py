@@ -225,6 +225,27 @@ def dashboard(request):
     playlists = Playlist.objects.filter(user=request.user).order_by('-created_at')[:5]
     total_playlists = Playlist.objects.filter(user=request.user).count()
 
+    # Get user's pace preference for display
+    pace_unit = profile.pace_unit if profile else 'km'
+
+    # Convert pace display for each playlist
+    from decimal import Decimal
+    KM_PER_MILE = Decimal("1.60934")
+
+    for playlist in playlists:
+        if playlist.target_pace_seconds:
+            if pace_unit == 'miles':
+                # Convert from seconds/km to seconds/mile
+                display_seconds = int(playlist.target_pace_seconds * KM_PER_MILE)
+                minutes = display_seconds // 60
+                seconds = display_seconds % 60
+                playlist.pace_display = f"{minutes}:{seconds:02d}/mile"
+            else:
+                # Display in km
+                minutes = playlist.target_pace_seconds // 60
+                seconds = playlist.target_pace_seconds % 60
+                playlist.pace_display = f"{minutes}:{seconds:02d}/km"
+
     context = {
         'profile': profile,
         'spotify_connected': spotify_connected,
@@ -269,7 +290,7 @@ def profile_setup(request):
                 # If user prefers miles, convert from km to miles for display
                 display_seconds = pace_seconds
                 if profile.pace_unit == 'miles':
-                    display_seconds = round(pace_seconds / KM_PER_MILE)
+                    display_seconds = round(pace_seconds * KM_PER_MILE)
 
                 minutes = display_seconds // 60
                 seconds = display_seconds % 60
@@ -353,7 +374,35 @@ def playlist_list(request):
     """List user's playlists"""
     playlists = Playlist.objects.filter(user=request.user).order_by('-created_at')
 
-    context = {'playlists': playlists}
+    # Get user's pace preference for display
+    try:
+        profile = RunnerProfile.objects.get(user=request.user)
+        pace_unit = profile.pace_unit
+    except RunnerProfile.DoesNotExist:
+        pace_unit = 'km'
+
+    # Convert pace display for each playlist
+    from decimal import Decimal
+    KM_PER_MILE = Decimal("1.60934")
+
+    for playlist in playlists:
+        if playlist.target_pace_seconds:
+            if pace_unit == 'miles':
+                # Convert from seconds/km to seconds/mile
+                display_seconds = int(playlist.target_pace_seconds * KM_PER_MILE)
+                minutes = display_seconds // 60
+                seconds = display_seconds % 60
+                playlist.pace_display = f"{minutes}:{seconds:02d}/mile"
+            else:
+                # Display in km
+                minutes = playlist.target_pace_seconds // 60
+                seconds = playlist.target_pace_seconds % 60
+                playlist.pace_display = f"{minutes}:{seconds:02d}/km"
+
+    context = {
+        'playlists': playlists,
+        'pace_unit': pace_unit,
+    }
     return render(request, 'playlists/list.html', context)
 
 
@@ -366,12 +415,38 @@ def playlist_detail(request, playlist_id):
         messages.error(request, 'Playlist not found.')
         return redirect('playlist_list')
 
+    # Get user's pace preference for display
+    try:
+        profile = RunnerProfile.objects.get(user=request.user)
+        pace_unit = profile.pace_unit
+    except RunnerProfile.DoesNotExist:
+        pace_unit = 'km'
+
+    # Convert pace display
+    from decimal import Decimal
+    KM_PER_MILE = Decimal("1.60934")
+
+    if playlist.target_pace_seconds:
+        if pace_unit == 'miles':
+            display_seconds = int(playlist.target_pace_seconds * KM_PER_MILE)
+            minutes = display_seconds // 60
+            seconds = display_seconds % 60
+            pace_display = f"{minutes}:{seconds:02d}/mile"
+        else:
+            minutes = playlist.target_pace_seconds // 60
+            seconds = playlist.target_pace_seconds % 60
+            pace_display = f"{minutes}:{seconds:02d}/km"
+    else:
+        pace_display = "N/A"
+
     # Get playlist tracks
     tracks = playlist.playlist_tracks.all().order_by('position')
 
     context = {
         'playlist': playlist,
         'tracks': tracks,
+        'pace_display': pace_display,
+        'pace_unit': pace_unit,
     }
     return render(request, 'playlists/detail.html', context)
 
