@@ -218,9 +218,15 @@ def dashboard(request):
     try:
         from runners.models import SpotifyAuth
         spotify_auth = SpotifyAuth.objects.get(user=request.user)
-        spotify_connected = not spotify_auth.is_expired
-    except:
-        pass
+        # Connected if we have a refresh token (even if access token is expired, we can refresh it)
+        spotify_connected = bool(spotify_auth.refresh_token)
+    except SpotifyAuth.DoesNotExist:
+        spotify_connected = False
+    except Exception as e:
+        import logging
+        logger = logging.getLogger(__name__)
+        logger.error(f"Error checking Spotify auth for user {request.user.id}: {e}", exc_info=True)
+        spotify_connected = False
 
     playlists = Playlist.objects.filter(user=request.user).order_by('-created_at')[:5]
     total_playlists = Playlist.objects.filter(user=request.user).count()
