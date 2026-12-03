@@ -5,7 +5,6 @@ from music.models import Track, Genre
 from decimal import Decimal
 from runners.services.cadence import resolve_runner_cadence
 from music.services.tempo import calculate_target_bpm
-from playlists.services.recommendation import RecommendationEngine
 from music.choices import SyncRatio
 
 
@@ -25,7 +24,7 @@ def auto_generate_playlists(user: User, duration_minutes: int = 30) -> list:
 
     # Get user's liked tracks (from library sync)
     user_tracks = Track.objects.filter(
-        track_sources__user=user
+        provider_mappings__user=user
     ).distinct()
 
     if not user_tracks.exists():
@@ -73,10 +72,19 @@ def auto_generate_playlists(user: User, duration_minutes: int = 30) -> list:
                 )
                 target_bpm = calculate_target_bpm(result.cadence_spm, SyncRatio.ONE_TO_ONE)
 
-                # Convert pace to display format (seconds/km to minutes:seconds)
-                minutes = pace_seconds // 60
-                seconds = pace_seconds % 60
-                pace_display = f"{minutes}:{seconds:02d}/km"
+                # Convert pace to display format respecting user's unit preference
+                display_seconds = pace_seconds
+                unit_label = "km"
+
+                if profile.pace_unit == "miles":
+                    # Convert from seconds/km to seconds/mile
+                    KM_PER_MILE = 1.60934
+                    display_seconds = round(pace_seconds * KM_PER_MILE)
+                    unit_label = "mile"
+
+                minutes = display_seconds // 60
+                seconds = display_seconds % 60
+                pace_display = f"{minutes}:{seconds:02d}/{unit_label}"
 
                 # Create playlist name
                 playlist_name = f"{duration_minutes}min {genre.name.lower()} {pace_label} - {pace_display}"
@@ -120,7 +128,7 @@ def _generate_playlist_for_pace_and_genre(
     # Get tracks matching this genre
     matching_tracks = Track.objects.filter(
         genres=genre,
-        track_sources__user=user,
+        provider_mappings__user=user,
     ).distinct()
 
     if not matching_tracks.exists():

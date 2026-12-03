@@ -221,3 +221,26 @@ class SpotifyAuth(models.Model):
         self.save()
 
         return self.access_token
+
+
+class SpotifyOAuthState(models.Model):
+    """Track OAuth state across domain changes (localhost -> ngrok)"""
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="spotify_oauth_states",
+    )
+
+    state = models.CharField(
+        max_length=255,
+        unique=True,
+        db_index=True,
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Spotify OAuth State"
+
+    def __str__(self):
+        return f"{self.user} - {self.state[:20]}..."

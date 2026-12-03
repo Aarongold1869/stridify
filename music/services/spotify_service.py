@@ -100,7 +100,7 @@ class SpotifyService:
             print(f"Error fetching user profile: {e}")
             return None
 
-    def sync_track_to_db(self, spotify_track, skip_existing=True):
+    def sync_track_to_db(self, spotify_track, skip_existing=True, user=None):
         """
         Sync a Spotify track to Stridify database
 
@@ -115,6 +115,10 @@ class SpotifyService:
         ).first()
 
         if existing_mapping and skip_existing:
+            # Update user association if provided
+            if user and not existing_mapping.user:
+                existing_mapping.user = user
+                existing_mapping.save()
             return existing_mapping.track, False
 
         # Get audio features (optional - use defaults if unavailable)
@@ -167,13 +171,14 @@ class SpotifyService:
             track.energy = energy
             track.save()
 
-        # Create provider mapping
+        # Create provider mapping with user association
         mapping, mapping_created = TrackProviderMapping.objects.get_or_create(
             track=track,
             provider='spotify',
             defaults={
                 'provider_track_id': spotify_id,
                 'provider_url': spotify_track['external_urls']['spotify'],
+                'user': user,
             }
         )
 
@@ -255,11 +260,11 @@ class SpotifyService:
             print(f"Error fetching user saved tracks: {e}")
             return []
 
-    def bulk_sync_tracks(self, spotify_tracks):
+    def bulk_sync_tracks(self, spotify_tracks, user=None):
         """Sync multiple tracks efficiently"""
         synced_tracks = []
         for spotify_track in spotify_tracks:
-            track, created = self.sync_track_to_db(spotify_track)
+            track, created = self.sync_track_to_db(spotify_track, user=user)
             if track:
                 synced_tracks.append({
                     'track': track,

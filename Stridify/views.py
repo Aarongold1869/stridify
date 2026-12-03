@@ -4,6 +4,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 from django.contrib import messages
 from django.views.decorators.http import require_http_methods
+from django.views.decorators.csrf import csrf_exempt
 from django.db.models import Q
 from runners.models import RunnerProfile
 from playlists.models import Playlist
@@ -99,26 +100,48 @@ def spotify_login(request):
     if not request.user.is_authenticated:
         return redirect('login')
 
-    service = SpotifyService()
-    oauth = service.get_oauth_handler()
-    auth_url = oauth.get_authorize_url()
+    import uuid
+    from runners.models import SpotifyOAuthState
+    from django.conf import settings
 
-    # Store user ID in session for callback
-    request.session['spotify_oauth_user_id'] = request.user.id
-    request.session.save()
+    # Generate a secure random state
+    state = str(uuid.uuid4())
+
+    # Store state in database for retrieval in callback
+    SpotifyOAuthState.objects.filter(user=request.user).delete()
+    SpotifyOAuthState.objects.create(user=request.user, state=state)
+
+    # Build authorization URL manually with state parameter
+    client_id = settings.SPOTIFY_CLIENT_ID
+    redirect_uri = settings.SPOTIFY_REDIRECT_URI
+    scope = 'playlist-modify-private playlist-modify-public user-library-read'
+
+    auth_url = (
+        f"https://accounts.spotify.com/authorize?"
+        f"client_id={client_id}&"
+        f"response_type=code&"
+        f"redirect_uri={redirect_uri}&"
+        f"scope={scope}&"
+        f"state={state}"
+    )
 
     return redirect(auth_url)
 
 
+@csrf_exempt
 def spotify_callback(request):
-    """Handle Spotify OAuth callback"""
-    from runners.models import SpotifyAuth
+    """Handle Spotify OAuth callback
+
+    CSRF exempt because this is called by Spotify redirect, not a user form submission
+    """
+    from runners.models import SpotifyAuth, SpotifyOAuthState
     from music.services.library_sync import sync_user_library, LibrarySyncRequest
     from playlists.services.auto_generator import auto_generate_playlists
     from django.utils import timezone
     from datetime import timedelta
 
     code = request.GET.get('code')
+    state = request.GET.get('state')
     error = request.GET.get('error')
 
     if error:
@@ -129,17 +152,19 @@ def spotify_callback(request):
         messages.error(request, 'No authorization code received from Spotify')
         return redirect('dashboard')
 
-    # Get user from session
-    user_id = request.session.get('spotify_oauth_user_id')
-    if not user_id:
-        messages.error(request, 'Session expired. Please try again.')
+    # Look up user from OAuth state
+    if not state:
+        messages.error(request, 'No OAuth state - authorization failed')
         return redirect('dashboard')
 
     try:
-        user = User.objects.get(id=user_id)
-    except User.DoesNotExist:
-        messages.error(request, 'User not found')
-        return redirect('login')
+        oauth_state = SpotifyOAuthState.objects.get(state=state)
+        user = oauth_state.user
+        # Clean up state after use
+        oauth_state.delete()
+    except SpotifyOAuthState.DoesNotExist:
+        messages.error(request, 'Invalid OAuth state - please try again')
+        return redirect('dashboard')
 
     try:
         # Exchange code for token
@@ -170,11 +195,6 @@ def spotify_callback(request):
         # Auto-generate playlists
         playlists = auto_generate_playlists(user)
         messages.success(request, f'Generated {len(playlists)} playlists automatically!')
-
-        # Clean up session
-        if 'spotify_oauth_user_id' in request.session:
-            del request.session['spotify_oauth_user_id']
-        request.session.save()
 
         return redirect('dashboard')
 

@@ -4,6 +4,7 @@ from django.db import models
 
 from django.db import models
 from django.db.models import Q
+from django.conf import settings
 from django.core.validators import (
     MinValueValidator,
     MaxValueValidator,
@@ -113,6 +114,15 @@ class TrackProviderMapping(models.Model):
     )
 
     provider_url = models.URLField(blank=True)
+
+    # Track which user synced this track (for filtering by user library)
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="track_sources",
+        null=True,
+        blank=True,
+    )
 
     created_at = models.DateTimeField(auto_now_add=True)
 

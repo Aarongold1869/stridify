@@ -1,5 +1,5 @@
 from django.contrib import admin
-from runners.models import RunnerProfile, UserGenrePreference
+from runners.models import RunnerProfile, UserGenrePreference, SpotifyAuth, SpotifyOAuthState
 
 
 @admin.register(RunnerProfile)
@@ -112,3 +112,88 @@ class UserGenrePreferenceAdmin(admin.ModelAdmin):
         empty = 5 - filled
         return "█" * filled + "░" * empty
     preference_bar.short_description = "Weight"
+
+
+@admin.register(SpotifyAuth)
+class SpotifyAuthAdmin(admin.ModelAdmin):
+    list_display = ("user", "spotify_user_id_display", "is_expired_display", "created_at", "updated_at")
+    list_filter = ("created_at", "updated_at")
+    search_fields = ("user__username", "user__email", "spotify_user_id")
+    readonly_fields = ("spotify_user_id", "access_token", "refresh_token", "token_expires_at", "created_at", "updated_at")
+    ordering = ("-created_at",)
+
+    fieldsets = (
+        (
+            "User",
+            {
+                "fields": ("user",),
+            },
+        ),
+        (
+            "Spotify Account",
+            {
+                "fields": ("spotify_user_id",),
+            },
+        ),
+        (
+            "Authentication Tokens",
+            {
+                "fields": ("access_token", "refresh_token", "token_expires_at", "scope"),
+                "classes": ("collapse",),
+            },
+        ),
+        (
+            "Metadata",
+            {
+                "fields": ("created_at", "updated_at"),
+                "classes": ("collapse",),
+            },
+        ),
+    )
+
+    def spotify_user_id_display(self, obj):
+        return f"{obj.spotify_user_id[:20]}..." if obj.spotify_user_id else "—"
+    spotify_user_id_display.short_description = "Spotify User ID"
+
+    def is_expired_display(self, obj):
+        if obj.is_expired:
+            return "✗ Expired"
+        else:
+            return "✓ Active"
+    is_expired_display.short_description = "Status"
+
+
+@admin.register(SpotifyOAuthState)
+class SpotifyOAuthStateAdmin(admin.ModelAdmin):
+    list_display = ("user", "state_display", "created_at", "age_display")
+    list_filter = ("created_at",)
+    search_fields = ("user__username", "user__email", "state")
+    readonly_fields = ("user", "state", "created_at")
+    ordering = ("-created_at",)
+
+    fieldsets = (
+        (
+            "OAuth State",
+            {
+                "fields": ("user", "state", "created_at"),
+            },
+        ),
+    )
+
+    def state_display(self, obj):
+        return f"{obj.state[:20]}..."
+    state_display.short_description = "State"
+
+    def age_display(self, obj):
+        from django.utils import timezone
+        from datetime import timedelta
+        age = timezone.now() - obj.created_at
+        if age < timedelta(minutes=1):
+            return "Just now"
+        elif age < timedelta(minutes=5):
+            return f"{age.total_seconds() / 60:.0f}m ago"
+        elif age < timedelta(hours=1):
+            return f"{age.total_seconds() / 60:.0f}m ago"
+        else:
+            return f"{age.total_seconds() / 3600:.0f}h ago"
+    age_display.short_description = "Created"

@@ -69,8 +69,8 @@ def sync_user_library(request: LibrarySyncRequest) -> LibrarySyncResult:
             # Extract track objects from saved tracks response
             tracks = [item["track"] for item in results["items"]]
 
-            # Sync batch
-            synced = service.bulk_sync_tracks(tracks)
+            # Sync batch with user association
+            synced = service.bulk_sync_tracks(tracks, user=request.user)
 
             for sync_result in synced:
                 if sync_result:
