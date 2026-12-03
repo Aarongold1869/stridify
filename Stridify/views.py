@@ -458,6 +458,60 @@ def playlist_detail(request, playlist_id):
 
 
 @login_required(login_url='login')
+@require_http_methods(["POST"])
+def playlist_export_spotify(request, playlist_id):
+    """Export playlist to Spotify and redirect back"""
+    try:
+        playlist = Playlist.objects.get(id=playlist_id, user=request.user)
+    except Playlist.DoesNotExist:
+        messages.error(request, 'Playlist not found.')
+        return redirect('playlist_list')
+
+    try:
+        from runners.models import SpotifyAuth
+        from music.services.spotify_service import SpotifyService
+
+        spotify_auth = SpotifyAuth.objects.get(user=request.user)
+
+        # Refresh token if expired
+        if spotify_auth.is_expired:
+            spotify_auth.refresh_access_token(SpotifyService().get_oauth_handler())
+
+        # Get track URIs
+        track_uris = []
+        for entry in playlist.playlist_tracks.all():
+            mapping = entry.track.provider_mappings.filter(provider='spotify').first()
+            if mapping:
+                track_uris.append(f"spotify:track:{mapping.provider_track_id}")
+
+        if not track_uris:
+            messages.error(request, 'No Spotify tracks found in playlist.')
+            return redirect('playlist_detail', playlist_id=playlist_id)
+
+        # Create playlist on Spotify
+        service = SpotifyService()
+        result = service.create_playlist(
+            access_token=spotify_auth.access_token,
+            playlist_name=playlist.name,
+            track_uris=track_uris
+        )
+
+        if result:
+            messages.success(request, f'✓ Playlist exported to Spotify: {playlist.name}')
+        else:
+            messages.error(request, 'Failed to create playlist on Spotify.')
+
+    except SpotifyAuth.DoesNotExist:
+        messages.error(request, 'Spotify not connected. Please authenticate first.')
+    except Exception as e:
+        messages.error(request, f'Error exporting to Spotify: {str(e)}')
+
+    # Redirect back to playlist detail
+    return redirect('playlist_detail', playlist_id=playlist_id)
+
+
+
+@login_required(login_url='login')
 @require_http_methods(["GET", "POST"])
 def playlist_generate(request):
     """Generate new playlist"""

@@ -34,7 +34,7 @@
         <div class="playlist-meta">
             <strong>Algorithm:</strong> v{{ playlist.algorithm_version }}
         </div>
-        <form method="post" action="/api/v1/playlists/{{ playlist.id }}/export_spotify/" style="margin-top: 1.5rem;">
+        <form method="post" action="{% url 'playlist_export_spotify' playlist.id %}" style="margin-top: 1.5rem;">
             {% csrf_token %}
             <button type="submit" class="btn btn-success" style="width: 100%;">Export to Spotify</button>
         </form>

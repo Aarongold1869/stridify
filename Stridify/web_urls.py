@@ -10,6 +10,7 @@ from Stridify.views import (
     playlist_detail,
     playlist_generate,
     playlist_delete,
+    playlist_export_spotify,
     spotify_login,
     spotify_callback,
 )
@@ -36,6 +37,7 @@ urlpatterns = [
     # Playlists
     path('playlists/', playlist_list, name='playlist_list'),
     path('playlists/<int:playlist_id>/', playlist_detail, name='playlist_detail'),
+    path('playlists/<int:playlist_id>/export_spotify/', playlist_export_spotify, name='playlist_export_spotify'),
     path('playlists/generate/', playlist_generate, name='playlist_generate'),
     path('playlists/<int:playlist_id>/delete/', playlist_delete, name='playlist_delete'),
 ]
